@@ -203,7 +203,7 @@ export const uploadResume = async (req, res) => {
   try {
     const userId = req.params.id;
 
-    if (!req.file || !req.file.filename) {
+    if (!req.file || !req.file.path) {
       return res.status(400).json({ message: 'No resume uploaded' });
     }
 
@@ -212,18 +212,20 @@ export const uploadResume = async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    user.profile.resumeLink = req.file.filename;
+    // ✅ Save the full Cloudinary resume URL
+    user.profile.resumeLink = req.file.path;
     await user.save();
 
     res.status(200).json({
       message: 'Resume uploaded successfully',
-      resumeLink: req.file.filename
+      resumeLink: req.file.path,
     });
   } catch (error) {
     console.error('Upload Error:', error);
     res.status(500).json({ message: 'Server error' });
   }
 };
+
 
 // Delete user account
 export const deleteUserAccount = async (req, res) => {

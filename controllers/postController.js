@@ -158,11 +158,12 @@ export const getAllPosts = async (req, res) => {
 // Get posts by a specific user
 export const getPostsByUser = async (req, res) => {
   try {
-    const userId = req.body.userId || req.headers['_id'];
+    const { userId } = req.params; // Get userId from route parameters
 
-if (!userId) {
-  return res.status(400).json({ message: 'User ID is required in body or headers' });
-}
+    if (!userId) {
+      return res.status(400).json({ message: 'User ID is required in route parameters' });
+    }
+
     const posts = await Post.find({ user: userId })
       .populate('user', '-password -email -__v')
       .sort({ createdAt: -1 });
@@ -170,7 +171,10 @@ if (!userId) {
     res.status(200).json(posts);
   } catch (error) {
     console.error('Error fetching user posts:', error);
-    res.status(500).json({ message: 'Error fetching user posts', error: error.message });
+    res.status(500).json({ 
+      message: 'Error fetching user posts', 
+      error: error.message 
+    });
   }
 };
 

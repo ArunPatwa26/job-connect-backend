@@ -5,7 +5,7 @@ export const createApplicant = async (req, res) => {
   try {
     const { userId, jobId } = req.params;
 
-    if (!req.file || !req.file.filename) {
+    if (!req.file || !req.file.path) {
       return res.status(400).json({ message: 'No resume uploaded' });
     }
 
@@ -18,19 +18,21 @@ export const createApplicant = async (req, res) => {
     const applicant = new Applicant({
       user: userId,
       job: jobId,
-      resumeLink: req.file.filename
+      resumeLink: req.file.path, // ✅ Save full Cloudinary URL
     });
 
     await applicant.save();
+
     res.status(201).json({
       message: 'Application submitted successfully',
-      applicant
+      applicant,
     });
   } catch (error) {
     console.error('Application Error:', error);
     res.status(500).json({ message: 'Server error' });
   }
 };
+
 
 // Update applicant status (e.g., shortlisted, rejected)
 export const updateApplicantStatus = async (req, res) => {
@@ -65,7 +67,7 @@ export const getApplicantsByJob = async (req, res) => {
     const { jobId } = req.params;
 
     const applicants = await Applicant.find({ job: jobId })
-      .populate('user', 'name email')
+      .populate('user', 'fullName email')
       .populate('job', 'title');
 
     res.status(200).json(applicants);
@@ -89,16 +91,25 @@ export const getAllApplicants = async (req, res) => {
 };
 
 // Get applicant details by user ID
+// Get applicant details by user ID
 export const getApplicantsByUser = async (req, res) => {
   try {
     const { userId } = req.params;
 
+    if (!userId) {
+      return res.status(400).json({ message: 'User ID is required in route parameters' });
+    }
+
     const applicants = await Applicant.find({ user: userId })
-      .populate('job', 'title company')
-      .populate('user', 'name email');
+      .populate('job', 'title company location')
+      .populate('user', 'name email profilePicture');
 
     res.status(200).json(applicants);
   } catch (err) {
-    res.status(500).json({ message: 'Failed to fetch applicants for user', error: err.message });
+    console.error('Failed to fetch applicants for user:', err);
+    res.status(500).json({ 
+      message: 'Failed to fetch applicants for user', 
+      error: err.message 
+    });
   }
 };
