@@ -5,43 +5,91 @@ import {
   loginUser,
   getUserById,
   getAllUsers,
+  getPublicProfile,
   fillUserProfile,
   updateProfilePicture,
-  deleteUserAccount
+  uploadResume,
+  updatePrivacySettings,
+  updatePreferences,
+  sendConnectionRequest,
+  respondConnectionRequest,
+  removeConnection,
+  toggleFollow,
+  recordProfileView,
+  blockUser,
+  unblockUser,
+  deleteUserAccount,
 } from '../controllers/userController.js';
 
-import { uploadImage, uploadResume } from '../config/upload.js';
+import { uploadImage, uploadResume as uploadResumeMiddleware } from '../config/upload.js';
 
 const router = express.Router();
 
-// Register user
+/* ── Public auth routes ─────────────────────────────────── */
+
 router.post('/register', registerUser);
 router.post('/register-recruiter', registerRecruiter);
 router.post('/login', loginUser);
 
-// Upload profile picture
-router.post('/upload/profile-picture/:id', uploadImage.single('profilePicture'), updateProfilePicture);
+/* ── Uploads ────────────────────────────────────────────── */
 
-// ✅ Upload resume (working version)
-router.post('/upload/resume/:id', uploadResume.single('resume'), async (req, res) => {
-  try {
-    const resumeUrl = req.file.path;
-    res.status(200).json({ message: 'Resume uploaded successfully', resumeUrl });
-  } catch (error) {
-    res.status(500).json({ error: 'Resume upload failed', details: error.message });
-  }
-});
+router.post(
+  '/upload/profile-picture/:id',
+  uploadImage.single('profilePicture'),
+  updateProfilePicture
+);
 
-// Get user by ID
-router.get('/:id', getUserById);
+// ✅ Upload resume — now saves to the user's profile via the controller
+router.post(
+  '/upload/resume/:id',
+  uploadResumeMiddleware.single('resume'),
+  uploadResume
+);
 
-// Get all users
+/* ── Specific GET routes BEFORE parameterised /:id ─────── */
+
 router.get('/', getAllUsers);
 
-// Update profile
-router.put('/fill-profile/:id', fillUserProfile);
+/* ── Networking: connections, follow, views, block ──────── */
 
-// Delete account
+// Send a connection request from userId → targetId
+router.post('/:userId/connect/:targetId', sendConnectionRequest);
+
+// Accept / reject a connection request
+router.post(
+  '/:userId/connection-request/:requestId',
+  respondConnectionRequest
+);
+
+// Remove an existing connection
+router.delete('/:userId/connect/:targetId', removeConnection);
+
+// Toggle follow / unfollow
+router.post('/:userId/follow/:targetId', toggleFollow);
+
+// Record a profile view (viewerId viewed targetId)
+router.post('/:targetId/view/:viewerId', recordProfileView);
+
+// Block / unblock a user
+router.post('/:userId/block/:targetId', blockUser);
+router.delete('/:userId/block/:targetId', unblockUser);
+
+/* ── Profile updates ────────────────────────────────────── */
+
+router.put('/fill-profile/:id', fillUserProfile);
+router.put('/:id/privacy', updatePrivacySettings);
+router.put('/:id/preferences', updatePreferences);
+
+/* ── Privacy-aware public profile ───────────────────────── */
+
+router.get('/:id/public', getPublicProfile);
+
+/* ── Single user fetch (must be LAST) ───────────────────── */
+
+router.get('/:id', getUserById);
+
+/* ── Delete account ─────────────────────────────────────── */
+
 router.delete('/delete/:id', deleteUserAccount);
 
 export default router;

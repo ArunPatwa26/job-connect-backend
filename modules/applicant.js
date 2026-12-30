@@ -1,10 +1,28 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
-const applicantSchema = new mongoose.Schema({
-  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-  job: { type: mongoose.Schema.Types.ObjectId, ref: 'Job' },
-  resumeLink: String, // link or path to uploaded resume
-  status: { type: String, enum: ['applied', 'shortlisted', 'rejected'], default: 'applied' }
-}, { timestamps: true });
+const applicantSchema = new mongoose.Schema(
+  {
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    job: { type: mongoose.Schema.Types.ObjectId, ref: "Job", required: true },
+    resumeLink: { type: String, required: true },
+    status: {
+      type: String,
+      enum: [
+        "applied",
+        "reviewed",
+        "interviewed",
+        "shortlisted",
+        "hired",
+        "rejected",
+        "selected",
+      ],
+      default: "applied",
+    },
+  },
+  { timestamps: true }
+);
 
-export default mongoose.model('Applicant', applicantSchema);
+// Prevent duplicate applications by the same user for the same job
+applicantSchema.index({ user: 1, job: 1 }, { unique: true });
+
+export default mongoose.model("Applicant", applicantSchema);
