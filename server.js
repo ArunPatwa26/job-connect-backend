@@ -1,7 +1,7 @@
+import 'dotenv/config'; // must stay the first line
 import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import http from 'http';
 import path from 'path';
 import { Server } from 'socket.io';
@@ -12,15 +12,16 @@ import jobApplicants from './routes/applicantsRoutes.js';
 import jobPost from './routes/postRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 
-dotenv.config();
-
 const app = express();
 const server = http.createServer(app);
+
+// Your frontend address (no trailing slash). Set CLIENT_URL in .env
+const CLIENT_URL = process.env.CLIENT_URL?.replace(/\/$/, '') || '*';
 
 // ── Socket.IO ────────────────────────────────────────────────
 const io = new Server(server, {
   cors: {
-    origin: process.env.CLIENT_URL || '*',
+    origin: CLIENT_URL,
     methods: ['GET', 'POST'],
   },
 });
@@ -83,12 +84,12 @@ io.on('connection', (socket) => {
 });
 
 // ── Middleware ───────────────────────────────────────────────
-// ✅ Allow large JSON & form payloads
-app.use(express.json({ limit: '250mb' }));
-app.use(express.urlencoded({ limit: '250mb', extended: true }));
+// Small limit for text data. File uploads go through multer, not this.
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ limit: '2mb', extended: true }));
 
 // ✅ CORS
-app.use(cors());
+app.use(cors({ origin: CLIENT_URL }));
 
 // ✅ Static files (resumes)
 app.use('/resumes', express.static(path.join('uploads', 'resumes')));
@@ -106,6 +107,14 @@ app.use('/api/jobpost', jobPost);
 // ── NEW: Chat routes ─────────────────────────────────────────
 app.use('/api/chat', chatRoutes);
 
+// Return errors (wrong file type, file too big) as readable JSON
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (res.headersSent) return next(err);
+  const status = err.status || (err.name === 'MulterError' ? 400 : 500);
+  res.status(status).json({ error: err.message || 'Something went wrong' });
+});
+
 // ✅ Optional: Cloudinary connection check
 async function testCloudinary() {
   try {
@@ -122,6 +131,7 @@ mongoose
   .then(async () => {
     console.log('✅ MongoDB connected');
     await testCloudinary();
-    server.listen(3000, () => console.log('🚀 Server running on port 3000'));
+    const PORT = process.env.PORT || 3000;
+    server.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
   })
   .catch((err) => console.log('❌ MongoDB connection error:', err));

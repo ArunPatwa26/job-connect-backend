@@ -1,20 +1,40 @@
-import express from 'express';
+import express from "express";
 import * as jobController from "../controllers/jobController.js";
-import { uploadImage } from '../config/upload.js';
+import { uploadImage } from "../config/upload.js";
 
 const router = express.Router();
 
-// Create job with company logo (Cloudinary)
-router.post('/jobs/:_id', uploadImage.single('companylogo'), jobController.createJob);
+/* ── Create job ── */
+router.post(
+  "/jobs/:_id",
+  uploadImage.single("companylogo"),
+  jobController.createJob
+);
 
-// Update job with optional new logo
-router.put('/jobs/:jobId', uploadImage.single('companylogo'), jobController.updateJob);
+/* ── Update job ── */
+router.put(
+  "/jobs/:jobId",
+  uploadImage.single("companylogo"),
+  jobController.updateJob
+);
 
-// Other routes
-router.get('/search/:key', jobController.searchJob);
-router.get('/jobs', jobController.getJobs);
-router.get('/jobs/:id', jobController.getJobById);
+/* ── Search ── */
+router.get("/search/:key", jobController.searchJob);
+
+/* ── Public list + single ── */
+router.get("/jobs", jobController.getJobs);
+router.get("/jobs/:id", jobController.getJobById);
+
+/* ── Recruiter's jobs ── */
 router.get("/recruiter-job/:recruiterId", jobController.getJobsByRecruiter);
-router.delete('/jobs/:id', jobController.deleteJob);
+
+/* ── Recommended (skill-based) ── */
+router.get("/recommended/:userId", jobController.getRecommendedJobs);
+
+/* ── Toggle status ── */
+router.put("/status/:jobId", jobController.toggleJobStatus);
+
+/* ── Delete ── */
+router.delete("/jobs/:id", jobController.deleteJob);
 
 export default router;
